@@ -49,7 +49,7 @@ else:
     import so_mac as so
 
 SESSAO = os.environ.get("CLAUDE_CODE_SESSION_ID", "sem-sessao")
-CAMPOS = {"titulo", "prompt", "pasta", "modelo", "esforco", "modo", "worktree", "perfil"}
+CAMPOS = {"titulo", "prompt", "pasta", "modelo", "esforco", "modo", "worktree", "perfil", "retomar"}
 MODOS = ["plan", "acceptEdits", "auto", "manual", "dontAsk"]
 CASA = Path.home()
 # Depois de tantos lotes ou dias de uso numa pasta, o abrir lembra de perguntar pela limpeza dos .md
@@ -638,7 +638,11 @@ def montar_trilhas(a):
         if t["pasta"] not in extras:
             extras[t["pasta"]] = extras_do_workspace(t["pasta"])
         t["extras"] = extras[t["pasta"]]
-        t["sessao"] = str(uuid.uuid4())
+        # "retomar" é o id da conversa de uma trilha interrompida: a janela continua aquela conversa,
+        # com o contexto dela, em vez de nascer do zero. O prompt da trilha entra como a próxima mensagem.
+        if t.get("retomar") and a.continuar:
+            sys.exit(f"A trilha {t['titulo']} tem \"retomar\" e o lote veio com --continuar: é um ou outro.")
+        t["sessao"] = t.get("retomar") or str(uuid.uuid4())
     if any(t["config"] is AUTO for t in trilhas):
         escolher_auto(trilhas)
     return trilhas
@@ -646,7 +650,8 @@ def montar_trilhas(a):
 
 def args_claude(t, claude, continuar):
     args = [claude, *(["--permission-mode", t["modo"]] if t["modo"] else ["--dangerously-skip-permissions"]),
-            "--settings", str(so.CACHE / "hooks.json"), "--name", t["titulo"], "--session-id", t["sessao"]]
+            "--settings", str(so.CACHE / "hooks.json"), "--name", t["titulo"],
+            "--resume" if t.get("retomar") else "--session-id", t["sessao"]]
     for flag, chave in (("--model", "modelo"), ("--effort", "esforco"), ("--worktree", "worktree")):
         if t[chave]:
             args += [flag, t[chave]]

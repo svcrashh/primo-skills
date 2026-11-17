@@ -26,7 +26,7 @@ os.environ.update(APPDATA=str(raiz / "AppData/Roaming"), LOCALAPPDATA=str(raiz /
 from teste_windows_real import executavel
 claude_falso = executavel(raiz / "bin", f"""
 import json, os, sys
-a = sys.argv[1:]; sid = a[a.index("--session-id") + 1]
+a = sys.argv[1:]; sid = a[a.index("--session-id" if "--session-id" in a else "--resume") + 1]
 json.dump({{"argv": a, "cwd": os.getcwd(), "config": os.environ.get("CLAUDE_CONFIG_DIR"),
            "env": sorted(k for k in os.environ if k.upper().startswith(("CLAUDE", "TERMINAL_CLAUDE", "AI_AGENT", "CORY")))}},
           open({str(raiz)!r} + "/saida-" + sid + ".json", "w", encoding="utf-8"), ensure_ascii=False)
@@ -135,6 +135,9 @@ confere("prompt difícil chegou idêntico", prompt_dificil in b["argv"])
 confere("modelo da trilha vence o padrão", b["argv"][b["argv"].index("--model") + 1] == "sonnet" if "--model" in b["argv"] else False)
 confere("bypass por padrão", "--dangerously-skip-permissions" in b["argv"])
 c = saidas.get("C · sem prompt", {"argv": []})["argv"]
+_r = terminais.args_claude({"titulo": "R", "sessao": "id-antigo", "retomar": "id-antigo", "modo": None, "modelo": "opus",
+                            "esforco": None, "worktree": None, "prompt": "continua", "extras": []}, "claude", None)
+confere("trilha com retomar continua a conversa dela, sem id novo", _r[_r.index("--resume") + 1] == "id-antigo" and "--session-id" not in _r and "--fork-session" not in _r and _r[-1] == "continua" if "--resume" in _r else False, str(_r))
 confere("modo e esforço da trilha valem só para ela", c[c.index("--permission-mode") + 1] == "plan" and c[c.index("--effort") + 1] == "high" and "--dangerously-skip-permissions" not in c and "--effort" not in b["argv"] if "--permission-mode" in c and "--effort" in c else False, str(c))
 confere("ambiente do claude: só o perfil e o arquivo de estado", b["env"] == ["CLAUDE_CONFIG_DIR", "TERMINAL_CLAUDE_ESTADO", "TERMINAL_CLAUDE_INICIO"] and b["config"] == r"C:\Users\gu\.claude-insiders", str(b["env"]))
 confere("claude rodou na pasta da trilha", os.path.realpath(b.get("cwd", "")) == os.path.realpath(pasta))
@@ -448,7 +451,8 @@ def rodar_no_cory(tid, corpo):
 cory = CoryFalso(rodar_no_cory, lambda pid: pid in fake.vivos, fake.vivos.discard)
 
 os.environ.update(CORY_TERMINAIS=cory.url, CORY_TERMINAIS_TOKEN=cory.token, CORY_CONVERSA="conversa-9")
-lote.write_text(json.dumps([{"titulo": "W · um", "prompt": "faz a parte 1"}, {"titulo": "X · dois", "prompt": prompt_dificil}], ensure_ascii=False), encoding="utf-8")
+lote.write_text(json.dumps([{"titulo": "W · um", "prompt": "faz a parte 1", "modo": "plan"},
+                            {"titulo": "X · dois", "prompt": prompt_dificil, "retomar": "id-retomado"}], ensure_ascii=False), encoding="utf-8")
 antes = set(glob.glob(str(raiz / "saida-*.json")))
 saida = roda("abrir", pasta, "--lote", str(lote))
 posts, tids = cory.de("POST"), list(cory.terminais)
@@ -464,6 +468,11 @@ x = novas.get("X · dois", {"argv": [], "env": [], "config": None})
 confere("Cory: o claude de cada trilha rodou, com o prompt difícil inteiro, no perfil e com o arquivo de estado",
         sorted(novas) == ["W · um", "X · dois"] and prompt_dificil in x["argv"] and x["config"] == insiders and "TERMINAL_CLAUDE_ESTADO" in x["env"], str(x))
 confere("Cory: e leva o Cory adiante", {"CORY_TERMINAIS", "CORY_TERMINAIS_TOKEN", "CORY_CONVERSA"} <= set(x["env"]), str(x["env"]))
+w = novas.get("W · um", {"argv": []})["argv"]
+confere("Cory: o modo e o retomar da trilha valem no terminal do Cory, e o Cory acha a sessão retomada pelo id antigo",
+        "--permission-mode" in w and w[w.index("--permission-mode") + 1] == "plan" and "--resume" in x["argv"]
+        and x["argv"][x["argv"].index("--resume") + 1] == "id-retomado" and "--session-id" not in x["argv"]
+        and sessoes[1] == "id-retomado" and posts[1][3]["comando"][-1] == "id-retomado", f"{w} {x['argv']}")
 reg = [l.split("\t") for l in so.REGISTRO.read_text(encoding="utf-8").splitlines()]
 confere("Cory: o registro marca cada uma com cory:<id> e o pid do terminal", [c[1] for c in reg] == [f"cory:{t}" for t in tids] and [c[0] for c in reg] == ["7001", "7002"], str(reg))
 fake.vivos.add(7999); fake.comandos[7999] = f'"C:/python.exe" C:/skills/terminais.py rodar {reg[0][5]}2 --session-id x'

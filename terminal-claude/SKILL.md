@@ -79,9 +79,9 @@ python3 $T abrir <pasta> --lote <trilhas.json>
 ```
 
 Campos de cada trilha: `titulo`, `prompt`, `pasta`, `modelo`, `esforco`, `modo`, `worktree`,
-`perfil`. Toda trilha com prompt diz o seu `modelo` e o seu `esforco` (seção 1.1); o resto que ela
-não disser vem da linha de comando (a pasta e as opções valem como padrão do lote). O prompt vai
-inteiro, com aspas, acento e várias linhas.
+`perfil`, `retomar` (seção 3.1). Toda trilha com prompt diz o seu `modelo` e o seu `esforco` (seção
+1.1); o resto que ela não disser vem da linha de comando (a pasta e as opções valem como padrão do
+lote). O prompt vai inteiro, com aspas, acento e várias linhas.
 
 ## 1.1 Escolher modelo, esforço e modo de cada trilha *(17/11/2026)*
 
@@ -172,7 +172,8 @@ Só a janela vazia (sem prompt, pra eu colar) pode nascer sem modelo: aí vale o
 
 Pedi em 24/10/2026: quando eu não disser a conta, abre com `--perfil auto` (no lote, `"perfil":
 "auto"`). Se eu disser ("na Lumma", "no devin", "usa as outras contas"), vale o que eu disse: a escolha
-na mão vence o auto e abre mesmo acima de 80%. A regra, janela por janela:
+na mão vence o auto e abre mesmo acima de 80%. A exceção é a trilha retomada, que volta no perfil
+da primeira vez (seção 3.1). A regra, janela por janela:
 
 - Fica fora a conta com 80% ou mais da semana ou da sessão de 5 h.
 - Das que sobram, primeiro a que zera a semana mais cedo, porque o que sobrar dela até lá se perde. A
@@ -292,6 +293,39 @@ quando para.
   caso de".
 
 `status --todas` e `fechar --todas` alcançam as janelas das outras sessões. Só com pedido meu.
+
+## 3.1 Pausar e retomar *(17/11/2026)*
+
+Quando eu pedir pra pausar (vou reiniciar o PC, preciso da máquina):
+
+1. Antes de fechar, anota de cada janela o título, o id da conversa e o perfil: estão no
+   `"sessao"` e no `"config"` do arquivo `.json` dela, na pasta de arquivos das janelas. Depois de
+   fechar, o registro esquece; a linhagem não (a linha com `filho` igual ao id traz título, pasta,
+   perfil e worktree).
+2. `fechar` em todas. A trilha é cortada no meio do turno, e não tem problema: o que ela gravou
+   fica em disco e a conversa dela fica salva.
+3. Confere que nada ficou rodando (servidor de teste que a trilha subiu, porta ocupada) e me diz
+   onde cada trilha parou e o que ficou em disco.
+
+Pra retomar, abre um lote em que cada trilha traz `"retomar": "<id da conversa>"`, na mesma pasta
+de antes. A janela continua aquela conversa, com tudo que a trilha já tinha lido e decidido, e o
+`prompt` entra como a próxima mensagem: diz que ela foi interrompida, manda conferir o estado dos
+arquivos dela antes de seguir e repete o que falta entregar. Repete também o `modelo`, o `esforco`
+e o `modo` da primeira vez, senão a janela volta no padrão do perfil e em bypass.
+
+**O `perfil` também é o da primeira vez, nunca `auto`.** A conversa só existe no `projects` do
+perfil em que a trilha rodou (o devin divide o do `~/.claude`), e o auto pode mandar a janela para
+outra conta, onde o `--resume` não a acha. Aqui a escolha do perfil é sua, sem pedido meu: vale o
+que a linhagem diz.
+
+```json
+[{"titulo": "B · achados", "retomar": "d03bd5ec-…", "modelo": "opus", "esforco": "high",
+  "prompt": "Você foi interrompida por um reinício. Confira o que já gravou e termine: …"}]
+```
+
+`retomar` não combina com `--continuar` (um continua a conversa da trilha, o outro copia esta): o
+`abrir` sai com erro. Dentro do Cory vale igual: o terminal da trilha retomada leva o id antigo e
+fica embaixo desta conversa.
 
 ## 4. Limpar as sobras
 
