@@ -49,7 +49,8 @@ else:
     import so_mac as so
 
 SESSAO = os.environ.get("CLAUDE_CODE_SESSION_ID", "sem-sessao")
-CAMPOS = {"titulo", "prompt", "pasta", "modelo", "esforco", "worktree", "perfil"}
+CAMPOS = {"titulo", "prompt", "pasta", "modelo", "esforco", "modo", "worktree", "perfil"}
+MODOS = ["plan", "acceptEdits", "auto", "manual", "dontAsk"]
 CASA = Path.home()
 # Depois de tantos lotes ou dias de uso numa pasta, o abrir lembra de perguntar pela limpeza dos .md
 # que as trilhas deixam pelo projeto. Quem responde "agora não" volta a ser perguntado em LIMPEZA_ADIA dias.
@@ -631,6 +632,9 @@ def montar_trilhas(a):
                          "Abre sem --worktree ou aponta para a pasta do repo.")
         t["modelo"] = t.get("modelo") or a.modelo
         t["esforco"] = t.get("esforco") or a.esforco
+        t["modo"] = t.get("modo") or a.modo
+        if t["modo"] and t["modo"] not in MODOS:
+            sys.exit(f"Modo desconhecido na trilha {t['titulo']}: {t['modo']}. Valem: {', '.join(MODOS)}.")
         if t["pasta"] not in extras:
             extras[t["pasta"]] = extras_do_workspace(t["pasta"])
         t["extras"] = extras[t["pasta"]]
@@ -640,8 +644,8 @@ def montar_trilhas(a):
     return trilhas
 
 
-def args_claude(t, claude, modo, continuar):
-    args = [claude, *(["--permission-mode", modo] if modo else ["--dangerously-skip-permissions"]),
+def args_claude(t, claude, continuar):
+    args = [claude, *(["--permission-mode", t["modo"]] if t["modo"] else ["--dangerously-skip-permissions"]),
             "--settings", str(so.CACHE / "hooks.json"), "--name", t["titulo"], "--session-id", t["sessao"]]
     for flag, chave in (("--model", "modelo"), ("--effort", "esforco"), ("--worktree", "worktree")):
         if t[chave]:
@@ -870,9 +874,12 @@ def cmd_abrir(a):
         # regravava os arquivos da anterior.
         carimbo, abertas, no_cory = f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}-{uuid.uuid4().hex[:4]}", [], 0
         for k, t in enumerate(trilhas, 1):
-            args = args_claude(t, claude, a.modo, SESSAO if a.continuar else None)
+            args = args_claude(t, claude, SESSAO if a.continuar else None)
             cfg = t["config"]
-            detalhe = f" · {t['motivo']}" if t.get("motivo") else f" · {nome_do_perfil(cfg)}" if len(usados) > 1 else ""
+            # O que foi escolhido pra trilha aparece na linha dela: é o que o supervisor repassa a quem pediu.
+            detalhe = (f" · modelo {t['modelo'] or 'padrão do perfil'} · esforço {t['esforco'] or 'padrão'}"
+                       f" · modo {t['modo'] or 'bypass'}")
+            detalhe += f" · {t['motivo']}" if t.get("motivo") else f" · {nome_do_perfil(cfg)}" if len(usados) > 1 else ""
             if t["extras"]:
                 detalhe += f" · +{len(t['extras'])} pasta(s) do workspace"
             if a.dry_run:
@@ -1163,7 +1170,7 @@ def main():
     um_ou_outro.add_argument("--lote")
     ab.add_argument("--modelo")
     ab.add_argument("--esforco")
-    ab.add_argument("--modo", choices=["plan", "acceptEdits", "auto", "manual", "dontAsk"])
+    ab.add_argument("--modo", choices=MODOS)
     ab.add_argument("--monitor")
     ab.add_argument("--perfil")
     ab.add_argument("--worktree", action="store_true")

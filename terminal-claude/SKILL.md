@@ -66,9 +66,11 @@ Escreve as trilhas num JSON (com o Write, no scratchpad) e abre todas de uma vez
 
 ```json
 [
-  {"titulo": "A · schema", "prompt": "…"},
-  {"titulo": "B · docs", "prompt": "…", "modelo": "sonnet", "perfil": "devin"},
-  {"titulo": "C · api", "prompt": "…", "pasta": "~/Documents/GitHub/outro-repo", "worktree": true}
+  {"titulo": "A · schema", "prompt": "…", "modelo": "opus", "esforco": "high"},
+  {"titulo": "B · docs", "prompt": "…", "modelo": "sonnet", "esforco": "medium", "perfil": "devin"},
+  {"titulo": "C · migração", "prompt": "…", "modelo": "opus", "esforco": "high", "modo": "plan"},
+  {"titulo": "D · api", "prompt": "…", "modelo": "sonnet", "esforco": "medium",
+   "pasta": "~/Documents/GitHub/outro-repo", "worktree": true}
 ]
 ```
 
@@ -76,9 +78,53 @@ Escreve as trilhas num JSON (com o Write, no scratchpad) e abre todas de uma vez
 python3 $T abrir <pasta> --lote <trilhas.json>
 ```
 
-Campos de cada trilha: `titulo`, `prompt`, `pasta`, `modelo`, `esforco`, `worktree`, `perfil`. Só
-`prompt` costuma ser preciso; o que a trilha não disser vem da linha de comando (a pasta e as
-opções valem como padrão do lote). O prompt vai inteiro, com aspas, acento e várias linhas.
+Campos de cada trilha: `titulo`, `prompt`, `pasta`, `modelo`, `esforco`, `modo`, `worktree`,
+`perfil`. Toda trilha com prompt diz o seu `modelo` e o seu `esforco` (seção 1.1); o resto que ela
+não disser vem da linha de comando (a pasta e as opções valem como padrão do lote). O prompt vai
+inteiro, com aspas, acento e várias linhas.
+
+## 1.1 Escolher modelo, esforço e modo de cada trilha *(17/11/2026)*
+
+Quem escolhe é você, trilha por trilha, antes de abrir. Não deixa no padrão do perfil: o padrão é
+o que estiver marcado naquele dia, e pode ser o modelo mais caro num trabalho mecânico ou o mais
+fraco num trabalho difícil. A regra é **o mais barato que dá conta daquela trilha**.
+
+| O trabalho da trilha | `modelo` | `esforco` |
+|---|---|---|
+| Mecânico e bem especificado: renomear, formatar, rodar e colher, repetir a mesma mudança em muitos arquivos | `haiku` | `low` |
+| Implementação de escopo fechado: endpoint, script, teste, documentação, seguir um contrato que já está escrito | `sonnet` | `medium` |
+| Pede julgamento: desenho de módulo, interface caprichada, causa raiz de bug, refactor que cruza arquivos, ler muito e concluir | `opus` | `high` |
+| O mais difícil do lote: arquitetura com muita incógnita, pesquisa longa, trilha que roda horas sozinha e não pode errar | `fable` | `high` |
+
+- **Cada trilha tem o seu.** Um lote não vai inteiro no modelo mais caro porque uma trilha é
+  difícil: a trilha de documentação continua no `sonnet`.
+- **Na dúvida entre dois degraus,** sobe só quando o erro daquela trilha é caro de achar depois
+  (dado, dinheiro, segurança, produção). Trabalho que um teste pega fica no degrau de baixo.
+- **`xhigh` e `max` só quando eu pedir.** `low` só em trilha mecânica.
+- **O que eu disser vence a tabela:** "tudo no opus", "essa no fable", "esforço alto". Quando eu
+  disser em que modelo *você* organiza ("organiza com o fable"), isso é o supervisor: as trilhas
+  continuam escolhidas uma a uma.
+- Os nomes curtos (`haiku`, `sonnet`, `opus`, `fable`) apontam para a versão mais nova de cada
+  um; o id inteiro (`claude-fable-5-2`) também vale.
+
+**O modo é como a trilha trabalha.** Escolhe junto:
+
+| Situação | Como abrir |
+|---|---|
+| A trilha executa de ponta a ponta (o normal) | bypass, sem `modo` |
+| A primeira entrega é um plano que eu preciso aprovar antes de alguém mexer: migração em produção, mudança sem volta, desenho ainda em aberto | `"modo": "plan"` |
+| Duas trilhas no mesmo repositório podem tocar o mesmo arquivo | `"worktree": true` em cada uma |
+| A trilha depende do que foi decidido nesta conversa e isso não cabe num prompt | `--continuar` (o lote inteiro vira cópia desta conversa; em conversa longa, cada janela carrega tudo: prefere escrever o contexto no prompt) |
+
+A trilha em `plan` para e espera o ok **na janela dela**: me diz qual janela e o que ela propôs.
+Os outros modos (`acceptEdits`, `auto`, `manual`, `dontAsk`) só quando eu pedir. E continua valendo
+a triagem de antes: trabalho de verdade vai pra terminal, busca e conferência curta vão pra
+subagent, e o que cabe numa sessão não abre janela.
+
+O modelo e a conta são escolhas separadas: o `--perfil auto` diz em que conta a janela roda, não
+em que modelo. **Antes de abrir, diz o que escolheu,** junto da linha de quantas janelas vão subir:
+uma linha por trilha com título, modelo, esforço, modo e o porquê em poucas palavras. Ex.: "B ·
+dicionário: opus, alto, bypass. Precisa interpretar 900 nomes de coluna de um ERP antigo."
 
 ## 2. Abrir
 
@@ -95,11 +141,17 @@ opções valem como padrão do lote). O prompt vai inteiro, com aspas, acento e 
 workspace multipasta, a pasta onde a conversa está trabalhando. Não pergunta. Se a pasta faz parte
 de um `.code-workspace` aberto no VS Code, as outras pastas dele entram sozinhas via `--add-dir`.
 
-**Opções**, só quando eu pedir:
+**Modelo, esforço e modo** você escolhe sempre, pela seção 1.1. Num lote vão em cada trilha; nas
+formas sem lote, na linha de comando:
 
-- `--modelo opus|sonnet|haiku|<id>` — "no opus", "no sonnet", ou a trilha diz o modelo dela. Sem
-  isso, o modelo padrão do perfil.
-- `--esforco low|medium|high|xhigh|max` — "no esforço alto".
+- `--modelo haiku|sonnet|opus|fable|<id>` — vale para as trilhas que não disserem o delas.
+- `--esforco low|medium|high|xhigh|max` — idem.
+- `--modo plan` — idem; sem ele, bypass.
+
+Só a janela vazia (sem prompt, pra eu colar) pode nascer sem modelo: aí vale o padrão do perfil.
+
+**Outras opções**, só quando eu pedir:
+
 - `--monitor notebook|horizontal|vertical|externo` — "no notebook", "no mac" → `notebook`; "no
   vertical", "no monitor em pé" → `vertical`; "no horizontal", "no deitado" → `horizontal`; "no
   monitor", "no externo", "na tela grande" → `externo`. Sem isso o motor escolhe; quantas cabem em
@@ -112,8 +164,8 @@ de um `.code-workspace` aberto no VS Code, as outras pastas dele entram sozinhas
   lidos). Cada cópia carrega a conversa inteira, então conversa longa custa por janela. Abre sempre
   na pasta desta conversa; combina com `--worktree` e com `--perfil`.
 - `--perfil auto|outras|devin|insiders|padrao|<caminho>` — em que conta a janela roda. Veja abaixo.
-- `--modo plan` (ou `manual`, `acceptEdits`, `auto`, `dontAsk`) — troca o bypass por outro modo de
-  permissão. Só quando eu pedir ("abre em plan mode").
+- `--modo manual|acceptEdits|auto|dontAsk` — troca o bypass por outro modo de permissão. O `plan`
+  você escolhe pela seção 1.1; estes, só com pedido meu.
 - `--dry-run` — mostra o plano, o quadrado de cada janela e o comando, sem abrir nada.
 
 ### Qual conta: `--perfil auto` é o padrão
@@ -267,8 +319,10 @@ Como limpar:
 
 ## 5. Responder
 
-Uma linha por janela, como a saída do `abrir` (título, pasta, monitor e quadrado), mais os `Aviso:`
-se vieram e o perfil usado. Se falhar por permissão de Automação (erro -1743), repassa a mensagem
+Uma linha por janela, como a saída do `abrir` (título, pasta, monitor e quadrado, e o modelo, o
+esforço e o modo que você escolheu), mais os `Aviso:` se vieram e o perfil usado. No resumo final,
+junto do que cada trilha entregou, diz se a escolha serviu: trilha que precisou ser refeita num
+modelo acima é informação pra próxima vez. Se falhar por permissão de Automação (erro -1743), repassa a mensagem
 do script: o caminho pra liberar já vem nela.
 
 ## Dentro do Cory
@@ -409,7 +463,9 @@ monitor. Na primeira vez num Windows, confira nesta ordem:
 ## O que não fazer
 
 - Não rodar `claude` dentro da própria sessão nem em background: a janela é para eu ver e usar.
-- Não trocar o bypass por outro modo a menos que eu peça.
+- Não abrir trilha com prompt sem dizer o modelo e o esforço dela (seção 1.1), nem pôr o lote
+  inteiro no modelo mais caro.
+- Não trocar o bypass por outro modo a menos que eu peça. A exceção é o `plan` da seção 1.1.
 - Não abrir uma chamada por janela quando são várias: o lote planeja a grade de uma vez.
 - Não deixar janela aberta depois que a trilha terminou, nem à espera do resto do lote, e não
   fechar janela de outra sessão.

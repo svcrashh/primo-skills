@@ -113,7 +113,7 @@ prompt_dificil = "Leia \"docs/x.md\" e não use 'aspas' $HOME `data` \\ barra ! 
 lote = raiz / "lote.json"
 lote.write_text(json.dumps([{"titulo": "A · simples", "prompt": "faz a parte 1"},
                             {"titulo": "B · difícil", "prompt": prompt_dificil, "modelo": "sonnet"},
-                            {"titulo": "C · sem prompt"}], ensure_ascii=False), encoding="utf-8")
+                            {"titulo": "C · sem prompt", "modo": "plan", "esforco": "high"}], ensure_ascii=False), encoding="utf-8")
 os.environ["CLAUDECODE"] = "1"; os.environ["CLAUDE_CODE_CHILD_SESSION"] = "1"; os.environ["AI_AGENT"] = "x"
 pasta = str((raiz / "projeto").resolve())
 sys.argv = ["terminais.py", "abrir", pasta, "--lote", str(lote), "--modelo", "opus"]
@@ -134,6 +134,8 @@ b = saidas.get("B · difícil", {"argv": [], "env": []})
 confere("prompt difícil chegou idêntico", prompt_dificil in b["argv"])
 confere("modelo da trilha vence o padrão", b["argv"][b["argv"].index("--model") + 1] == "sonnet" if "--model" in b["argv"] else False)
 confere("bypass por padrão", "--dangerously-skip-permissions" in b["argv"])
+c = saidas.get("C · sem prompt", {"argv": []})["argv"]
+confere("modo e esforço da trilha valem só para ela", c[c.index("--permission-mode") + 1] == "plan" and c[c.index("--effort") + 1] == "high" and "--dangerously-skip-permissions" not in c and "--effort" not in b["argv"] if "--permission-mode" in c and "--effort" in c else False, str(c))
 confere("ambiente do claude: só o perfil e o arquivo de estado", b["env"] == ["CLAUDE_CONFIG_DIR", "TERMINAL_CLAUDE_ESTADO", "TERMINAL_CLAUDE_INICIO"] and b["config"] == r"C:\Users\gu\.claude-insiders", str(b["env"]))
 confere("claude rodou na pasta da trilha", os.path.realpath(b.get("cwd", "")) == os.path.realpath(pasta))
 confere("manteve acordado enquanto o claude rodava e soltou depois", fake.acordado[:2] == [True, False], str(fake.acordado))
