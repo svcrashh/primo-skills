@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Organiza as janelas do Terminal.app em grade: cada monitor vira uma grade de quadrados.
 
-Uso: organizar.py [--monitor notebook|externo|horizontal|vertical] [--dry-run]
+Uso: organizar.py [--monitor notebook|externo|horizontal|vertical|esquerda|direita] [--dry-run]
 
 Sem --monitor, cada janela fica no monitor onde está e só se encaixa na grade dele; o que não
 couber num monitor vai para outro com espaço. Com --monitor, leva todas para lá.
@@ -25,7 +25,8 @@ LARGURA_MIN, ALTURA_MIN = 500, 340
 # O notebook é a menor tela das duas mesas e, com o mínimo geral, trava em 2×2 — a grade 3×2 daria
 # célula de 490 pt e reprovava por 10. Com mínimo próprio ele segue apertando conforme enche, até
 # 4×3. Não encolhe janela à toa: com 4 abertas continua em 2×2; a grade só aperta quando precisa.
-MIN_POR_TELA = {"notebook": (360, 230)}
+# O horizontal de 1920 travava em 3×2 pelo mesmo motivo: a 4×2 dá célula de 480 pt (27/11/2026).
+MIN_POR_TELA = {"notebook": (360, 230), "horizontal": (480, 340)}
 PROPORCAO = 1.4
 # A primeira janela já nasce num quadrado, não na tela inteira.
 MIN_QUADRADOS = 4
@@ -142,7 +143,8 @@ def forma(t, g):
 
 
 def minimos(t):
-    return MIN_POR_TELA.get("notebook" if t.embutida else "", (LARGURA_MIN, ALTURA_MIN))
+    qual = "notebook" if t.embutida else "horizontal" if t.w >= t.h else ""
+    return MIN_POR_TELA.get(qual, (LARGURA_MIN, ALTURA_MIN))
 
 
 def cabe(t, g):
@@ -214,9 +216,12 @@ def encaixar(t, ficam, chegam):
 
 
 def resolver(nome, telas):
+    lado = {"esquerda": min, "esquerdo": min, "direita": max, "direito": max}.get(nome.lower())
+    if lado:
+        return lado(range(len(telas)), key=lambda i: telas[i].l)
     tipo = APELIDOS.get(nome.lower())
     if tipo is None:
-        sys.exit(f"Monitor desconhecido: {nome}. Use notebook, externo, horizontal ou vertical.")
+        sys.exit(f"Monitor desconhecido: {nome}. Use notebook, externo, horizontal, vertical, esquerda ou direita.")
     cands = [i for i, t in enumerate(telas) if FILTROS[tipo](t)]
     return max(cands, key=lambda i: telas[i].w * telas[i].h) if cands else None
 

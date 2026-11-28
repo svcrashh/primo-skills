@@ -49,6 +49,9 @@ As medidas e as armadilhas abaixo são do Mac.
   reprovava por 10. Agora vai até 4×3 na Mesa 2 (12 janelas) e 4×4 na Mesa 1 (16). Isso não encolhe
   janela à toa — com 4 abertas ele segue em 2×2, do mesmo tamanho de antes; a grade só aperta
   conforme enche.
+- **O monitor horizontal tem largura mínima de 480** (`MIN_POR_TELA`, 27/11/2026, o dono pediu 8 no
+  horizontal da Mesa 2): com os 500 gerais a 4×2 de 1920 pt reprovava por 20. O da Mesa 1 (2560) não
+  muda: segue até 5×3.
 - As fileiras têm 20 pt de respiro acima, entre elas e embaixo (`ESPACO`), e as colunas encostam.
 - Conta toda janela visível do Terminal, não só as do Claude. Janela minimizada fica de fora.
 
@@ -58,7 +61,7 @@ As medidas e as armadilhas abaixo são do Mac.
 |---|---|---|---|---|---|
 | Mesa 1 | Notebook (à esquerda, escala 1710×1112) | 1710×1074 | 2×2 → 3×2 → 4×2 → 3×3 → 4×3 → 4×4 | 16 | 428×244, ~58×14 (calculado em 04/10/2026) |
 | Mesa 1 | Monitor horizontal 2560×1440 (principal) | 2560×1343 | 2×2 → 3×2 → 4×2 → 3×3 → 5×2 → 4×3 → 5×3 | 15 | 512×421, ~68×24 |
-| Mesa 2 | Monitor horizontal LS27DG30X 1920×1080 (principal) | 1920×1050 | 2×2 → 3×2 | 6 | 640×495, 86×29 |
+| Mesa 2 | Monitor horizontal LS27DG30X 1920×1080 (principal) | 1920×1050 | 2×2 → 3×2 → 4×2 | 8 | 480×495, ~64×29 (calculado em 27/11/2026) |
 | Mesa 2 | Monitor vertical LS27DG30X 1080×1920 (à esquerda) | 1080×1890 | 1×4 → 2×3 → 2×4 → 2×5 | 10 | 540×354, 71×20 (medido em 02/10/2026) |
 | Mesa 2 | Notebook (embaixo, escala 1470×956) | 1470×857 | 2×2 → 3×2 → 4×2 → 3×3 → 4×3 | 12 | 368×259, ~50×15 (medido em 04/10/2026) |
 
@@ -89,7 +92,8 @@ isso ele muda de tamanho entre as mesas.
   se encaixa. Se um monitor tiver mais janelas do que cabem, as últimas em ordem de leitura vão
   para o outro.
 - **Com monitor** ("joga tudo pro notebook", "tudo no vertical"): `--monitor` com `notebook`,
-  `horizontal`, `vertical` ou `externo` (o maior monitor que não é o notebook). Leva todas para lá;
+  `horizontal`, `vertical`, `externo` (o maior monitor que não é o notebook), `esquerda` ou `direita`
+  (o monitor mais à esquerda ou mais à direita, para quando há dois iguais; 27/11/2026). Leva todas para lá;
   o que não couber vai para outro com vaga.
 
 Não pergunta.
@@ -97,7 +101,7 @@ Não pergunta.
 ## 2. Rodar
 
 ```sh
-python3 ~/.claude/skills/terminal-organizar/scripts/organizar.py [--monitor notebook|horizontal|vertical|externo]
+python3 ~/.claude/skills/terminal-organizar/scripts/organizar.py [--monitor notebook|horizontal|vertical|externo|esquerda|direita]
 ```
 
 No Windows, no PowerShell: `python $HOME\.claude\skills\terminal-organizar\scripts\organizar.py`.
