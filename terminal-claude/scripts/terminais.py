@@ -3,7 +3,7 @@
 acompanha. No Mac as janelas são do Terminal.app; no Windows, do Windows Terminal.
 
 Uso: terminais.py abrir [pasta ...] [-n N] [--prompt TEXTO]... [--lote trilhas.json]
-                        [--modelo M] [--esforco E] [--modo MODO] [--monitor M]
+                        [--modelo M] [--esforco E] [--esforco-pedido] [--modo MODO] [--monitor M]
                         [--perfil P] [--worktree] [--continuar] [--dry-run]
      terminais.py status [--todas]
      terminais.py esperar [--minutos N]
@@ -51,6 +51,8 @@ else:
 SESSAO = os.environ.get("CLAUDE_CODE_SESSION_ID", "sem-sessao")
 CAMPOS = {"titulo", "prompt", "pasta", "modelo", "esforco", "modo", "worktree", "perfil", "retomar"}
 MODOS = ["plan", "acceptEdits", "auto", "manual", "dontAsk"]
+ESFORCOS = ["low", "medium", "high", "xhigh", "max"]
+ESFORCO_CARO = {"xhigh", "max"}
 CASA = Path.home()
 # Depois de tantos lotes ou dias de uso numa pasta, o abrir lembra de perguntar pela limpeza dos .md
 # que as trilhas deixam pelo projeto. Quem responde "agora não" volta a ser perguntado em LIMPEZA_ADIA dias.
@@ -632,6 +634,18 @@ def montar_trilhas(a):
                          "Abre sem --worktree ou aponta para a pasta do repo.")
         t["modelo"] = t.get("modelo") or a.modelo
         t["esforco"] = t.get("esforco") or a.esforco
+        # Trilha com prompt nunca sai no esforço padrão do perfil: quem abre escolhe (SKILL.md, 1.1), e o
+        # degrau caro só sobe com pedido do dono. É o que segura o gasto de token de um lote.
+        if t.get("prompt"):
+            if not t["esforco"]:
+                sys.exit(f"A trilha {t['titulo']} está sem esforço. Escolhe pela tabela da seção 1.1 do SKILL.md "
+                         "(mecânico: low; escopo fechado: medium; pede julgamento: high) e põe \"esforco\" na "
+                         "trilha ou --esforco no comando.")
+            if t["esforco"] not in ESFORCOS:
+                sys.exit(f"Esforço desconhecido na trilha {t['titulo']}: {t['esforco']}. Valem: {', '.join(ESFORCOS)}.")
+            if t["esforco"] in ESFORCO_CARO and not a.esforco_pedido:
+                sys.exit(f"A trilha {t['titulo']} pede esforço {t['esforco']}, que só sobe com pedido do dono. "
+                         "Usa high, ou, se ele pediu esse esforço, repete com --esforco-pedido.")
         t["modo"] = t.get("modo") or a.modo
         if t["modo"] and t["modo"] not in MODOS:
             sys.exit(f"Modo desconhecido na trilha {t['titulo']}: {t['modo']}. Valem: {', '.join(MODOS)}.")
@@ -1175,6 +1189,7 @@ def main():
     um_ou_outro.add_argument("--lote")
     ab.add_argument("--modelo")
     ab.add_argument("--esforco")
+    ab.add_argument("--esforco-pedido", action="store_true")
     ab.add_argument("--modo", choices=MODOS)
     ab.add_argument("--monitor")
     ab.add_argument("--perfil")

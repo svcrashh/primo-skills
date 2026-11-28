@@ -100,7 +100,15 @@ fraco num trabalho difícil. A regra é **o mais barato que dá conta daquela tr
   difícil: a trilha de documentação continua no `sonnet`.
 - **Na dúvida entre dois degraus,** sobe só quando o erro daquela trilha é caro de achar depois
   (dado, dinheiro, segurança, produção). Trabalho que um teste pega fica no degrau de baixo.
-- **`xhigh` e `max` só quando eu pedir.** `low` só em trilha mecânica.
+- **O esforço é o que mais pesa no gasto de token, e o motor cobra** *(28/11/2026)*. Trilha com
+  prompt e sem `esforco` não abre. `xhigh` e `max` só sobem com pedido meu, e aí o comando leva
+  `--esforco-pedido`; sem pedido, o teto é `high`. `low` só em trilha mecânica.
+- **"É a tela principal" ou "é importante" não é motivo para subir de `high`.** O esforço mede
+  quanto a trilha precisa raciocinar, não o quanto a entrega importa: tela, regra fixa e
+  implementação com o desenho já decidido são `high` no máximo, mesmo sendo a peça central.
+- **Para decidir em dez segundos:** a trilha segue uma receita escrita? `low` ou `medium`. Precisa
+  escolher entre caminhos e justificar? `high`. Está em dúvida entre `medium` e `high`? `medium` se
+  um teste pega o erro, `high` se não pega.
 - **O que eu disser vence a tabela:** "tudo no opus", "essa no fable", "esforço alto". Quando eu
   disser em que modelo *você* organiza ("organiza com o fable"), isso é o supervisor: as trilhas
   continuam escolhidas uma a uma.
@@ -146,6 +154,8 @@ formas sem lote, na linha de comando:
 
 - `--modelo haiku|sonnet|opus|fable|<id>` — vale para as trilhas que não disserem o delas.
 - `--esforco low|medium|high|xhigh|max` — idem.
+- `--esforco-pedido` — só quando eu pedi `xhigh` ou `max` com as minhas palavras. Sem ele o motor
+  recusa esses dois.
 - `--modo plan` — idem; sem ele, bypass.
 
 Só a janela vazia (sem prompt, pra eu colar) pode nascer sem modelo: aí vale o padrão do perfil.

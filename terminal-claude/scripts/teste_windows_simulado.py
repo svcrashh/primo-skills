@@ -111,8 +111,8 @@ subprocess.Popen = popen_falso
 
 prompt_dificil = "Leia \"docs/x.md\" e não use 'aspas' $HOME `data` \\ barra ! ; && | > < % ^ ação 🚀\nsegunda linha"
 lote = raiz / "lote.json"
-lote.write_text(json.dumps([{"titulo": "A · simples", "prompt": "faz a parte 1"},
-                            {"titulo": "B · difícil", "prompt": prompt_dificil, "modelo": "sonnet"},
+lote.write_text(json.dumps([{"titulo": "A · simples", "prompt": "faz a parte 1", "esforco": "medium"},
+                            {"titulo": "B · difícil", "prompt": prompt_dificil, "modelo": "sonnet", "esforco": "low"},
                             {"titulo": "C · sem prompt", "modo": "plan", "esforco": "high"}], ensure_ascii=False), encoding="utf-8")
 os.environ["CLAUDECODE"] = "1"; os.environ["CLAUDE_CODE_CHILD_SESSION"] = "1"; os.environ["AI_AGENT"] = "x"
 pasta = str((raiz / "projeto").resolve())
@@ -138,7 +138,7 @@ c = saidas.get("C · sem prompt", {"argv": []})["argv"]
 _r = terminais.args_claude({"titulo": "R", "sessao": "id-antigo", "retomar": "id-antigo", "modo": None, "modelo": "opus",
                             "esforco": None, "worktree": None, "prompt": "continua", "extras": []}, "claude", None)
 confere("trilha com retomar continua a conversa dela, sem id novo", _r[_r.index("--resume") + 1] == "id-antigo" and "--session-id" not in _r and "--fork-session" not in _r and _r[-1] == "continua" if "--resume" in _r else False, str(_r))
-confere("modo e esforço da trilha valem só para ela", c[c.index("--permission-mode") + 1] == "plan" and c[c.index("--effort") + 1] == "high" and "--dangerously-skip-permissions" not in c and "--effort" not in b["argv"] if "--permission-mode" in c and "--effort" in c else False, str(c))
+confere("modo e esforço da trilha valem só para ela", c[c.index("--permission-mode") + 1] == "plan" and c[c.index("--effort") + 1] == "high" and "--dangerously-skip-permissions" not in c and b["argv"][b["argv"].index("--effort") + 1] == "low" if "--permission-mode" in c and "--effort" in c else False, str(c))
 confere("ambiente do claude: só o perfil e o arquivo de estado", b["env"] == ["CLAUDE_CONFIG_DIR", "TERMINAL_CLAUDE_ESTADO", "TERMINAL_CLAUDE_INICIO"] and b["config"] == r"C:\Users\gu\.claude-insiders", str(b["env"]))
 confere("claude rodou na pasta da trilha", os.path.realpath(b.get("cwd", "")) == os.path.realpath(pasta))
 confere("manteve acordado enquanto o claude rodava e soltou depois", fake.acordado[:2] == [True, False], str(fake.acordado))
@@ -188,6 +188,9 @@ del os.environ["TERMINAL_CLAUDE_ESTADO"]
 import io, contextlib
 def roda(*argv):
     buf = io.TextIOWrapper(io.BytesIO(), encoding="utf-8"); sys.argv = ["terminais.py", *argv]
+    # Toda trilha com prompt diz o esforço: os testes que não são sobre ele abrem em medium.
+    if argv and argv[0] == "abrir" and "--esforco" not in argv and "--sem-esforco" not in argv: sys.argv += ["--esforco", "medium"]
+    sys.argv = [x for x in sys.argv if x != "--sem-esforco"]
     with contextlib.redirect_stdout(buf):
         try: terminais.main()
         except SystemExit as e: buf.write(f"[saiu: {e}]")

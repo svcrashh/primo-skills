@@ -104,6 +104,9 @@ def arquivos(base):
 
 def roda(*argv):
     buf = io.TextIOWrapper(io.BytesIO(), encoding="utf-8", newline="\n"); sys.argv = ["terminais.py", *argv]
+    # Toda trilha com prompt diz o esforço: os testes que não são sobre ele abrem em medium.
+    if argv and argv[0] == "abrir" and "--esforco" not in argv and "--sem-esforco" not in argv: sys.argv += ["--esforco", "medium"]
+    sys.argv = [x for x in sys.argv if x != "--sem-esforco"]
     with contextlib.redirect_stdout(buf):
         try: terminais.main()
         except SystemExit as e: buf.write(f"[saiu: {e}]")
@@ -579,4 +582,15 @@ confere("sem permissão (-1743) sai na hora, com o caminho para liberar", "Autom
         and registro() == [80001, 80002, 80003, 80004], saida)
 saida = fecha()
 confere("e o fechar fecha todas, inclusive a que entrou com id 0", "4 janela(s) fechada(s)" in saida and abertas() == [] and registro() == [], saida)
+# O esforço de cada trilha (28/11/2026): sem ele a trilha não abre, e o degrau caro só sobe com pedido do dono.
+saida = roda("abrir", str(projeto), "--prompt", "x", "--sem-esforco", "--dry-run")
+confere("trilha com prompt e sem esforço não abre, e a recusa aponta a tabela", "[saiu: A trilha" in saida and "sem esforço" in saida and "1.1" in saida, saida)
+saida = roda("abrir", str(projeto), "--prompt", "x", "--esforco", "xhigh", "--dry-run")
+confere("xhigh sem pedido do dono não abre", "[saiu: A trilha" in saida and "só sobe com pedido do dono" in saida, saida)
+saida = roda("abrir", str(projeto), "--prompt", "x", "--esforco", "xhigh", "--esforco-pedido", "--dry-run")
+confere("xhigh com --esforco-pedido abre", "[saiu:" not in saida and "esforço xhigh" in saida, saida)
+saida = roda("abrir", str(projeto), "--prompt", "x", "--esforco", "altissimo", "--dry-run")
+confere("esforço que não existe é recusado com os que valem", "Esforço desconhecido" in saida and "low, medium, high, xhigh, max" in saida, saida)
+saida = roda("abrir", str(projeto), "--sem-esforco", "--dry-run")
+confere("janela vazia, sem prompt, abre sem esforço", "[saiu:" not in saida, saida)
 fim()
