@@ -5,6 +5,7 @@ Uso: organizar.py [--monitor notebook|externo|horizontal|vertical|esquerda|direi
 
 Sem --monitor, cada janela fica no monitor onde está e só se encaixa na grade dele; o que não
 couber num monitor vai para outro com espaço. Com --monitor, leva todas para lá.
+No Windows é diferente (MONITOR_FIXO): todas moram num monitor só, o da esquerda, numa grade fixa.
 O terminais.py do terminal-claude importa este módulo e usa plano_novas(), para as janelas novas já
 nascerem no lugar.
 Um só arquivo para os três perfis: ~/.claude, ~/.claude-devin (via link) e ~/.claude-insiders.
@@ -12,6 +13,7 @@ Vale no Mac (Terminal.app) e no Windows (Windows Terminal): a grade é a mesma, 
 ler as janelas e movê-las muda de um para o outro (as versões do Windows estão antes do main).
 """
 import math
+import os
 import subprocess
 import sys
 from collections import namedtuple
@@ -34,6 +36,16 @@ MIN_QUADRADOS = 4
 ESPACO = 20
 # Onde nasce a primeira janela quando não há nenhuma aberta.
 MONITOR_PADRAO = "notebook"
+# No Windows os terminais moram todos num monitor só, numa grade fixa que enche a partir do canto de
+# cima à esquerda (05/12/2026, o dono: "sempre abrir os terminais na tela da esquerda"). A grade é a
+# de capacidade do monitor (2×5 no vertical de 1080) desde a primeira janela, para a nova não
+# redimensionar as outras; passou da capacidade, a grade aperta (a que menos encolhe a célula, ver
+# grade()) em vez de transbordar para outro monitor. --monitor troca o monitor numa chamada;
+# TERMINAL_MONITOR troca o padrão (qualquer nome do --monitor), e TERMINAL_MONITOR=auto volta ao
+# jeito do Mac. No Mac fica desligado, a não ser que TERMINAL_MONITOR seja dado.
+MONITOR_FIXO = os.environ.get("TERMINAL_MONITOR", "esquerda" if sys.platform == "win32" else "")
+if MONITOR_FIXO.lower() == "auto":
+    MONITOR_FIXO = ""
 APELIDOS = {
     "notebook": "notebook", "macbook": "notebook", "mac": "notebook", "integrada": "notebook",
     "embutida": "notebook", "externo": "externo", "monitor": "externo", "grande": "externo",
@@ -164,6 +176,8 @@ def capacidade(t):
 
 def grade(t, n):
     ok = [g for g in boas(t) if g[0] * g[1] >= n]
+    if ok and MONITOR_FIXO:
+        return max(ok, key=lambda g: (g[0] * g[1], -forma(t, g)))
     if ok:
         return min(ok, key=lambda g: (g[0] * g[1], forma(t, g)))
     # Passou da capacidade (não há outro monitor com vaga): a grade que menos aperta a célula.
@@ -226,6 +240,18 @@ def resolver(nome, telas):
     return max(cands, key=lambda i: telas[i].w * telas[i].h) if cands else None
 
 
+def monitor_fixo(telas, monitor, avisos):
+    """Com MONITOR_FIXO, o monitor onde moram todos os terminais (o --monitor vence); senão None."""
+    if not MONITOR_FIXO:
+        return None
+    nome = monitor or MONITOR_FIXO
+    i = resolver(nome, telas)
+    if i is None:
+        avisos.append(f"Não achei o monitor '{nome}' ligado; usei o da esquerda.")
+        i = resolver("esquerda", telas)
+    return i
+
+
 def agrupar(janelas, telas):
     por = [[] for _ in telas]
     for j in janelas:
@@ -267,9 +293,10 @@ def plano_novas(n, monitor=None):
     por = agrupar(ler_janelas(), telas)
     novas = [Janela(f"nova{k}", 0, 0, 0, 0) for k in range(n)]
     chegam = [[] for _ in telas]
+    fixo = monitor_fixo(telas, monitor, avisos)
     for nova in novas:
         ocupadas = [por[i] + chegam[i] for i in range(len(telas))]
-        chegam[escolher(telas, ocupadas, monitor, avisos)].append(nova)
+        chegam[fixo if fixo is not None else escolher(telas, ocupadas, monitor, avisos)].append(nova)
     destinos, outras, descs = {}, {}, {}
     for i, t in enumerate(telas):
         if not chegam[i]:
@@ -288,7 +315,8 @@ def plano_tudo(monitor=None):
     por = agrupar(ler_janelas(), telas)
     ficam = [em_ordem(por[i], t) for i, t in enumerate(telas)]
     chegam = [[] for _ in telas]
-    alvo = resolver(monitor, telas) if monitor else None
+    fixo = monitor_fixo(telas, monitor, avisos)
+    alvo = fixo if fixo is not None else resolver(monitor, telas) if monitor else None
     if monitor and alvo is None:
         avisos.append(f"Não achei o monitor '{monitor}' ligado; organizei cada um no seu.")
     if alvo is not None:
@@ -299,7 +327,7 @@ def plano_tudo(monitor=None):
 
     sobra = []
     for i, t in enumerate(telas):
-        fora = (ficam[i] + chegam[i])[capacidade(t):]
+        fora = (ficam[i] + chegam[i])[capacidade(t):] if fixo is None else []
         if fora:
             sobra += fora
             ficam[i] = [j for j in ficam[i] if j not in fora]

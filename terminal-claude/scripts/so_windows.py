@@ -23,10 +23,14 @@ STORAGES = [
     Path(os.environ["APPDATA"]) / "Code/User/workspaceStorage",
 ]
 # id da janela (hwnd), pid do processo que ela roda, pasta, sessão que abriu, data, base dos arquivos.
-REGISTRO = Path(tempfile.gettempdir()) / "claude-terminais-abertos.tsv"
+# Fora do AppData de propósito (05/12/2026): o app do Claude é um pacote MSIX, e o que uma sessão
+# dele grava em AppData\Local (o %TEMP% incluso) vai para a cópia privada do pacote, que a janela
+# do Windows Terminal não enxerga. ~/.claude não é redirecionado.
+_DADOS = Path.home() / ".claude" / "terminal-claude"
+REGISTRO = _DADOS / "terminais-abertos.tsv"
 # Por janela: <base>.json (o que ela roda), <base>.pid, <base>.estado (gravado pelos hooks) e
 # <base>.avisado (a parada que o esperar já contou).
-CACHE = Path(os.environ["LOCALAPPDATA"]) / "terminal-claude"
+CACHE = _DADOS / "janelas"
 
 
 def marcador(nome):

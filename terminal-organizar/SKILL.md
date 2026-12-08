@@ -25,14 +25,31 @@ do Windows Terminal de verdade numa tela de 1920×1080: o `--dry-run` planejou s
 janela caiu no quadrado do plano, conferida lendo de volta a posição e o tamanho (é o
 `teste_windows_real.py` do `terminal-claude`). Lá:
 
+- **Tudo no monitor da esquerda, em grade fixa** *(05/12/2026, o dono: "sempre abrir os terminais na
+  tela da esquerda, cabe de 10 a 8")*. É o `MONITOR_FIXO` do `organizar.py`, e vale igual para o
+  `organizar.py` e para o `/terminal-claude`, que usa o mesmo motor:
+  - o monitor é o de menor X na área útil, descoberto na hora (com um monitor só, ele mesmo);
+  - a grade é a de capacidade daquele monitor **desde a primeira janela** e não muda conforme enche:
+    no vertical de 1080×1872 do PC é 2×5, com quadrado de 540×350. A janela nova não redimensiona as
+    outras: entra no primeiro quadrado livre a partir do canto de cima à esquerda, em ordem de leitura;
+  - janela de terminal que está no outro monitor não é tocada pelo `/terminal-claude`; o
+    `/terminal-organizar` traz todas para a esquerda;
+  - **mais janelas que vagas:** nada transborda para o outro monitor. A grade aperta para a que menos
+    encolhe o quadrado: 11 e 12 viram 2×6 (540×288), 13 a 15 viram 3×5, 16 vira 3×6, 20 vira 3×7.
+    Fica tudo visível, menor; sem cascata;
+  - `--monitor` troca o monitor numa chamada (também em grade fixa). A variável de ambiente
+    `TERMINAL_MONITOR` troca o padrão (`direita`, `vertical`...), e `TERMINAL_MONITOR=auto` volta à
+    regra do Mac (grade que cresce conforme enche, transbordo para o outro monitor).
 - Não existe "notebook": toda tela conta como monitor externo, e `--monitor notebook` não acha nada.
 - O `--dry-run` dá o quadrado em coordenadas da tela (esquerda, topo, direita, base; y para baixo).
 - Janela minimizada fica de fora, como no Mac.
 - Entre duas colunas fica uma fresta de uns 16 px: é a borda invisível que o Windows conta no
   tamanho da janela.
-- **Sem prova:** mais de um monitor e tela com escala acima de 100% (o Python lê tudo na escala de
-  100%, e o Windows converte). Na primeira vez num desses, rode com `--dry-run`, depois sem, e confira
-  que as janelas caíram nos quadrados.
+- **Dois monitores com escalas diferentes, provado em 05/12/2026** no PC do dono (principal a 125%,
+  2752×1104 lógico; o da esquerda a 100%, área útil X=-1080 Y=243 1080×1872): uma janela do Windows
+  Terminal foi para o quadrado planejado no monitor da esquerda, com X negativo, e a posição e o
+  tamanho lidos de volta bateram. Na troca de escala o Windows Terminal se redimensiona sozinho e fica
+  menor que o pedido (480×280 em vez de 540×350); o `mover` do `janelas_win.py` confere e move de novo.
 
 As medidas e as armadilhas abaixo são do Mac.
 
@@ -69,7 +86,8 @@ O nome de cada monitor sai da orientação: "Notebook", "Monitor horizontal", "M
 (numerados se houver dois iguais). O macOS lembra a escala do notebook por arranjo de telas, por
 isso ele muda de tamanho entre as mesas.
 
-**Janela nova (aberta pelo `/terminal-claude`):**
+**Janela nova (aberta pelo `/terminal-claude`)**, no Mac (no Windows é o monitor da esquerda em
+grade fixa, acima):
 - vai para o monitor que eu pedir; se ele estiver cheio, para o outro com vaga, com aviso;
 - sem pedido, para o monitor que já tem mais terminais e ainda tem vaga;
 - sem nenhum terminal aberto, para o notebook (`MONITOR_PADRAO`);
@@ -95,6 +113,8 @@ isso ele muda de tamanho entre as mesas.
   `horizontal`, `vertical`, `externo` (o maior monitor que não é o notebook), `esquerda` ou `direita`
   (o monitor mais à esquerda ou mais à direita, para quando há dois iguais; 27/11/2026). Leva todas para lá;
   o que não couber vai para outro com vaga.
+- **No Windows** os dois modos levam tudo para um monitor só: o da esquerda, ou o do `--monitor`,
+  sempre na grade fixa e sem transbordo (ver "No Windows" acima).
 
 Não pergunta.
 

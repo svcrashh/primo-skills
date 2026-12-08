@@ -148,6 +148,7 @@ def extras_do_workspace(pasta):
 @contextmanager
 def trava():
     """Uma chamada por vez: duas ao mesmo tempo planejariam o mesmo quadrado."""
+    so.REGISTRO.parent.mkdir(parents=True, exist_ok=True)
     with open(f"{so.REGISTRO}.lock", "w") as f:
         so.travar(f)
         yield

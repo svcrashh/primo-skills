@@ -162,10 +162,11 @@ Só a janela vazia (sem prompt, pra eu colar) pode nascer sem modelo: aí vale o
 
 **Outras opções**, só quando eu pedir:
 
-- `--monitor notebook|horizontal|vertical|externo` — "no notebook", "no mac" → `notebook`; "no
-  vertical", "no monitor em pé" → `vertical`; "no horizontal", "no deitado" → `horizontal`; "no
-  monitor", "no externo", "na tela grande" → `externo`. Sem isso o motor escolhe; quantas cabem em
-  cada monitor das duas mesas está na tabela do `terminal-organizar`.
+- `--monitor notebook|horizontal|vertical|externo|esquerda|direita` — "no notebook", "no mac" →
+  `notebook`; "no vertical", "no monitor em pé" → `vertical`; "no horizontal", "no deitado" →
+  `horizontal`; "no monitor", "no externo", "na tela grande" → `externo`; "na tela da esquerda/direita"
+  → `esquerda`/`direita`. Sem isso, no Mac o motor escolhe, e no Windows vai sempre para o monitor da
+  esquerda (abaixo). Quantas cabem em cada monitor está na tabela do `terminal-organizar`.
 - `--worktree` — cada janela num worktree próprio do git (`<repo>/.claude/worktrees/<título>`,
   branch `worktree-<título>`), pra duas trilhas mexerem no mesmo repo sem pisar uma na outra. Quem
   junta as branches no fim é esta sessão ou eu: diz isso no resumo.
@@ -423,8 +424,8 @@ Nos dois sistemas:
   janela: já não roda, ou o número dele passou para outro programa. Só o `terminais.py` escreve
   no registro, e com uma trava: várias sessões usam o mesmo arquivo, e regravado sem ela sumia a
   linha da janela que outra sessão abria na mesma hora.
-- **Grade:** as janelas do lote são planejadas juntas e já nascem cada uma no seu quadrado; enche
-  um monitor e passa para o próximo com vaga. As regras (tamanhos, qual monitor, quando reorganiza)
+- **Grade:** as janelas do lote são planejadas juntas e já nascem cada uma no seu quadrado; no Mac
+  enche um monitor e passa para o próximo com vaga, no Windows ficam todas no monitor da esquerda. As regras (tamanhos, qual monitor, quando reorganiza)
   estão em `~/.claude/skills/terminal-organizar/SKILL.md`, e o motor de lá é importado daqui.
 - **Arquivos:** `terminais.py` é o que é igual nos dois sistemas; `so_mac.py` e `so_windows.py`
   são a parte de cada um (abrir, achar e fechar janela).
@@ -496,8 +497,14 @@ monitor. Na primeira vez num Windows, confira nesta ordem:
   de servidor é a mesma: janela com processo escutando porta não fecha sem `--forcar`.
 - `ver` só mostra a resposta gravada no transcript: de fora não dá pra ler a tela do Windows
   Terminal.
-- **Monitores:** o Windows não diz qual tela é a do notebook, então todas contam como monitor
-  externo e a primeira janela nasce no monitor principal. `--monitor notebook` não acha nada lá.
+- **Onde a janela abre** *(05/12/2026, pedido do dono)*: sempre no monitor da esquerda (o de menor X,
+  descoberto na hora), no primeiro quadrado livre de uma grade fixa a partir do canto de cima à
+  esquerda: 2×5 no vertical de 1080 do PC, quadrado de 540×350. A janela nova não mexe no tamanho das
+  outras nem nas do outro monitor. Passou de 10, a grade aperta (2×6, depois 3×5...) em vez de ir
+  para o outro monitor. É a mesma regra do `/terminal-organizar` (o `MONITOR_FIXO` do `organizar.py`):
+  `--monitor` troca numa chamada, `TERMINAL_MONITOR=direita` troca o padrão, `TERMINAL_MONITOR=auto`
+  volta à regra do Mac. O Windows não diz qual tela é a do notebook: `--monitor notebook` não acha nada.
+  A janela abre onde o Windows Terminal quiser e é movida em seguida (um piscar no outro monitor).
 - Entre duas colunas da grade fica uma fresta de uns 16 px: é a borda invisível que o Windows conta
   no tamanho da janela.
 - Os testes: `teste_windows_simulado.py` (lógica, roda no Mac e no Windows), `teste_mac_simulado.py`

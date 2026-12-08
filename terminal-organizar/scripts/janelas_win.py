@@ -86,9 +86,17 @@ def existe(hwnd):
 def mover(hwnd, esquerda, topo, direita, base, trazer=False):
     if user32.IsZoomed(hwnd):
         user32.ShowWindow(hwnd, 9)  # SW_RESTORE: maximizada ignora o tamanho pedido
-    # 0x0010 = não ativar; 0x0004 = não mexer na ordem das janelas (sem ele, vem pra frente)
-    user32.SetWindowPos(hwnd, None, esquerda, topo, direita - esquerda, base - topo,
-                        0x0010 | (0 if trazer else 0x0004))
+    # Indo para um monitor de outra escala (o principal a 125%, o da esquerda a 100%), o Windows
+    # Terminal se redimensiona sozinho na troca e fica menor que o pedido; a segunda vez já cai na
+    # escala nova e acerta (medido em 05/12/2026).
+    for _ in range(2):
+        # 0x0010 = não ativar; 0x0004 = não mexer na ordem das janelas (sem ele, vem pra frente)
+        user32.SetWindowPos(hwnd, None, esquerda, topo, direita - esquerda, base - topo,
+                            0x0010 | (0 if trazer else 0x0004))
+        r = wintypes.RECT()
+        user32.GetWindowRect(hwnd, ctypes.byref(r))
+        if (r.left, r.top, r.right, r.bottom) == (esquerda, topo, direita, base):
+            break
 
 
 def trazer_para_frente(hwnd):

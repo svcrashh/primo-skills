@@ -20,6 +20,11 @@ for _saida in (sys.stdout, sys.stderr):
 raiz = Path(tempfile.mkdtemp(prefix="simwin-"))
 os.environ.update(APPDATA=str(raiz / "AppData/Roaming"), LOCALAPPDATA=str(raiz / "AppData/Local"),
                   TMPDIR=str(raiz / "Temp"), CLAUDE_CONFIG_DIR=r"C:\Users\gu\.claude-insiders")
+# Casa própria e sem o Cory da sessão que roda o teste: senão o registro e o cache iam para o
+# ~/.claude/terminal-claude de verdade e as trilhas abriam como terminais do Cory real.
+os.environ.update(USERPROFILE=str(raiz / "home"), HOME=str(raiz / "home"))
+for _k in ("CORY_TERMINAIS", "CORY_TERMINAIS_TOKEN", "CORY_CONVERSA"):
+    os.environ.pop(_k, None)
 (raiz / "Temp").mkdir(); tempfile.tempdir = str(raiz / "Temp")
 (raiz / "projeto").mkdir()
 # No Windows o claude de mentira precisa ser um .exe: script com #! o Windows não roda.
@@ -65,18 +70,50 @@ def confere(nome, cond, detalhe=""):
 telas = organizar.ler_telas()
 confere("telas: principal primeiro, nomes pela orientação", [t.nome for t in telas] == ["Monitor horizontal", "Monitor vertical"] and telas[0].l == 0, str(telas))
 confere("janelas lidas do Windows Terminal", [j.id for j in organizar.ler_janelas()] == [1001])
+# No Windows tudo mora no monitor da esquerda, numa grade fixa que enche a partir do canto (05/12/2026).
+confere("monitor fixo no Windows: o da esquerda", organizar.MONITOR_FIXO == "esquerda", repr(organizar.MONITOR_FIXO))
 dest, outras, ondes, avisos = organizar.plano_novas(7)
 confere("7 janelas novas planejadas, cada uma num quadrado diferente", len(set(dest)) == 7 and len(ondes) == 7, str(ondes))
-confere("a janela do dono também ganha quadrado", 1001 in outras, str(outras))
-confere("coordenadas ficam dentro do monitor (y para baixo, sem conversão do Mac)", all(0 <= t and b <= 1400 for (l, t, r, b) in dest if l >= 0), str(dest))
+confere("todas no monitor da esquerda, grade 2×5 desde a primeira, do quadrado 1 em diante",
+        ondes == [f"Monitor vertical, quadrado {k} de 10 (grade 2×5)" for k in range(1, 8)], str(ondes))
+confere("a primeira encosta no canto de cima à esquerda, a segunda ao lado, a terceira embaixo",
+        dest[0][:2] == (-1080, 20) and dest[1][:2] == (-540, 20) and dest[2][0] == -1080 and dest[2][1] > dest[0][3], str(dest[:3]))
+confere("coordenadas dentro da área útil do monitor da esquerda (x negativo, y para baixo)",
+        all(-1080 <= l < r <= 0 and 0 <= t < b <= 1880 for l, t, r, b in dest), str(dest))
+confere("a janela do dono no outro monitor não é mexida", not outras and not avisos, f"{outras} {avisos}")
 print("     ", ondes[0], "…", ondes[-1])
+fake.jan[1002] = dest[0]
+dest, outras, ondes, _ = organizar.plano_novas(1)
+confere("grade fixa: a nova vai para a próxima vaga e a que já estava não muda de lugar nem de tamanho",
+        outras == {1002: fake.jan[1002]} and ondes == ["Monitor vertical, quadrado 2 de 10 (grade 2×5)"], f"{outras} {ondes}")
+for k in range(10):
+    fake.jan[2000 + k] = (100 * k, 0, 100 * k + 800, 600)
+plano, linhas, avisos = organizar.plano_tudo()
+confere("organizar com 12 (mais que as 10 vagas): todas na esquerda, a grade aperta para 2×6",
+        linhas == ["Monitor vertical: 12 janelas na grade 2×6"] and len(plano) == 12 and all(r <= 0 for _, _, r, _ in plano.values()), f"{linhas} {plano}")
+plano, linhas, _ = organizar.plano_tudo("direita")
+confere("--monitor direita leva todas para o outro, também em grade fixa",
+        linhas == ["Monitor horizontal: 12 janelas na grade 5×3"] and all(l >= 0 for l, _, _, _ in plano.values()), f"{linhas}")
+for k in [1002, *range(2000, 2010)]:
+    del fake.jan[k]
+import importlib
+os.environ["TERMINAL_MONITOR"] = "auto"
+importlib.reload(organizar)
+confere("TERMINAL_MONITOR=auto volta ao jeito do Mac: a janela do dono também ganha quadrado",
+        organizar.MONITOR_FIXO == "" and 1001 in organizar.plano_novas(7)[1])
+os.environ["TERMINAL_MONITOR"] = "direita"
+importlib.reload(organizar)
+confere("TERMINAL_MONITOR=direita troca o monitor padrão", organizar.plano_novas(1)[0][0][0] >= 0)
+del os.environ["TERMINAL_MONITOR"]
+importlib.reload(organizar)
 plano, linhas, _ = organizar.plano_tudo("vertical")
 organizar.aplicar(plano, trazer=True)
 confere("organizar --monitor vertical leva a janela pro monitor em pé", fake.jan[1001][0] < 0 and fake.movidas[-1][-1] is True, str(fake.jan))
 fake.jan[1001] = (0, 0, 800, 600); fake.movidas.clear()
 
 # --- constantes e hook --------------------------------------------------------------------
-confere("registro e cache nas pastas do Windows", so.REGISTRO.parent == raiz / "Temp" and so.CACHE == raiz / "AppData/Local/terminal-claude")
+confere("registro e cache em ~/.claude/terminal-claude (fora do AppData do pacote MSIX)",
+        so.REGISTRO == raiz / "home/.claude/terminal-claude/terminais-abertos.tsv" and so.CACHE == raiz / "home/.claude/terminal-claude/janelas")
 real = sys.executable; sys.executable = r"C:\Users\João da Silva\AppData\Local\Programs\Python\Python312\python.exe"
 h = so.hook("parada")
 confere("hook sem shell: o python e o terminais.py vão inteiros, como argumentos", h == {"type": "command",
